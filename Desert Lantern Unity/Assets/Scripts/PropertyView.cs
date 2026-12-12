@@ -930,11 +930,9 @@ namespace DesertLantern
             DrawMaintenanceMarkers(scale);
 
             MotelService reservations = Service;
-            float width = Mathf.Min(481 * scale, screen.width - 2 * margin - 108 * scale);
+            float width = Mathf.Min(420 * scale, screen.width - 2 * margin);
             Rect hud = new Rect(margin, screen.height - margin - 34 * scale, width, 34 * scale);
-            DrawMotelLedger(hud, reservations, scale);
-            var speed = new Rect(screen.xMax - margin - 101 * scale, hud.y, 101 * scale, hud.height);
-            if (MotelHudButton(speed, $"Time x{Mathf.Max(1, (int)reservations.ClockSpeed)}", scale, HudIcon.Play))
+            if (DrawMotelLedger(hud, reservations, scale))
                 CycleClockSpeed();
             DrawServiceAction(screen, scale);
             if (interactionHints)
@@ -980,7 +978,7 @@ namespace DesertLantern
             DrawTutorialGuideIfActive(screen, margin, scale);
             if ((!shortage || !lowStock.Contains(Event.current.mousePosition)) &&
                 (!onlineNotice && pending == 0 || !notice.Contains(Event.current.mousePosition)) && !hud.Contains(Event.current.mousePosition) &&
-                !speed.Contains(Event.current.mousePosition) && !hudActionPrompt.Contains(Event.current.mousePosition) &&
+                !hudActionPrompt.Contains(Event.current.mousePosition) &&
                 !contextPrompt.Contains(Event.current.mousePosition) &&
                 !navigationPanel.Contains(Event.current.mousePosition) &&
                 !housekeepingPanel.Contains(Event.current.mousePosition) &&

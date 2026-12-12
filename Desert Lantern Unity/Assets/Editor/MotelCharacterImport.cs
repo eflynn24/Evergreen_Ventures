@@ -18,7 +18,7 @@ namespace DesertLantern.Editor
         private const string CaretakerPath = "Assets/Resources/Characters/Caretaker/Caretaker.fbx";
         private bool IsAuthoredGait => assetPath.Contains("/Characters/Gait/");
 
-        public override uint GetVersion() => 9;
+        public override uint GetVersion() => 10;
 
         private void OnPreprocessTexture()
         {
@@ -81,6 +81,8 @@ namespace DesertLantern.Editor
                     "CmuRun" => ("Captured Run", 91),
                     _ => throw new InvalidOperationException("Missing authored gait range for " + assetPath),
                 };
+                bool bakeHorizontalTrajectory =
+                    !string.Equals(Path.GetFileNameWithoutExtension(assetPath), "CmuRun", StringComparison.Ordinal);
                 importer.clipAnimations = new[] { new ModelImporterClipAnimation
                 {
                     takeName = "Scene",
@@ -90,10 +92,10 @@ namespace DesertLantern.Editor
                     loopPose = true,
                     lockRootRotation = true,
                     lockRootHeightY = true,
-                    lockRootPositionXZ = true,
+                    lockRootPositionXZ = bakeHorizontalTrajectory,
                     keepOriginalOrientation = true,
                     keepOriginalPositionY = true,
-                    keepOriginalPositionXZ = true,
+                    keepOriginalPositionXZ = bakeHorizontalTrajectory,
                 } };
                 return;
             }

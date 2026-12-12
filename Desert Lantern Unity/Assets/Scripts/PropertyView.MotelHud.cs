@@ -6,10 +6,15 @@ namespace DesertLantern
     {
         private enum HudIcon { None, Map, Menu, Calendar, Cash, Room, Warning, Play }
 
-        private Color HudInk => highContrast ? Color.black : new Color32(43, 32, 23, 242);
-        private static readonly Color HudEdge = new Color32(158, 119, 65, 240);
-        private static readonly Color HudText = new Color32(253, 233, 195, 255);
-        private static readonly Color HudIconColor = new Color32(233, 183, 103, 255);
+        private Color HudInk => highContrast ? new Color(0, 0, 0, .96f) : HudPanel;
+        private static readonly Color HudPanel = new Color32(20, 31, 27, 246);
+        private static readonly Color HudRaised = new Color32(42, 62, 50, 255);
+        private static readonly Color HudEdge = new Color32(82, 108, 90, 235);
+        private static readonly Color HudDivider = new Color32(67, 86, 72, 225);
+        private static readonly Color HudAccent = new Color32(210, 179, 118, 255);
+        private static readonly Color HudText = new Color32(240, 242, 233, 255);
+        private static readonly Color HudMuted = new Color32(178, 191, 179, 255);
+        private static readonly Color HudIconColor = HudAccent;
         private static readonly byte[,] HudGlyphs =
         {
             { 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -56,23 +61,43 @@ namespace DesertLantern
         private bool MotelHudButton(Rect rect, string caption, float scale, HudIcon icon = HudIcon.None)
         {
             bool hover = GUI.enabled && rect.Contains(Event.current.mousePosition);
-            Color surface = hover ? new Color32(78, 55, 33, 255) : HudInk;
+            Color surface = hover ? HudRaised : HudInk;
             DeskFrame(rect, surface, HudEdge, 7 * scale, Mathf.Max(1, scale));
             DrawHudText(rect, caption, scale, icon);
             return GUI.Button(rect, GUIContent.none, GUIStyle.none);
         }
 
-        private void DrawMotelLedger(Rect rect, MotelService service, float scale)
+        private bool DrawMotelLedger(Rect rect, MotelService service, float scale)
         {
             DeskFrame(rect, HudInk, HudEdge, 7 * scale, Mathf.Max(1, scale));
-            float hourWidth = rect.width * .36f;
-            float cashWidth = rect.width * .24f;
-            DrawHudText(new Rect(rect.x, rect.y, hourWidth, rect.height),
-                MotelService.DisplayTime(service.ClockMinute), scale, HudIcon.Calendar);
-            DrawHudText(new Rect(rect.x + hourWidth, rect.y, cashWidth, rect.height),
-                $"${service.Cash:N0}", scale, HudIcon.Cash);
-            DrawHudText(new Rect(rect.x + hourWidth + cashWidth, rect.y, rect.width - hourWidth - cashWidth, rect.height),
+            float dayWidth = rect.width * .31f;
+            float cashWidth = rect.width * .21f;
+            float occupancyWidth = rect.width * .30f;
+            float speedWidth = rect.width - dayWidth - cashWidth - occupancyWidth;
+            float x = rect.x;
+            DrawHudText(new Rect(x, rect.y, dayWidth, rect.height),
+                $"Day {service.ClockMinute / MotelService.MinutesPerDay + 1}  ·  {service.ClockMinute / 60 % 24:00}:{service.ClockMinute % 60:00}",
+                scale, HudIcon.Calendar);
+            x += dayWidth;
+            DrawLedgerDivider(x, rect, scale);
+            DrawHudText(new Rect(x, rect.y, cashWidth, rect.height), $"${service.Cash:N0}", scale, HudIcon.Cash);
+            x += cashWidth;
+            DrawLedgerDivider(x, rect, scale);
+            DrawHudText(new Rect(x, rect.y, occupancyWidth, rect.height),
                 $"{service.ActiveRoomCount} / {service.RoomCapacity} occupied", scale, HudIcon.Room);
+            x += occupancyWidth;
+            DrawLedgerDivider(x, rect, scale);
+
+            Rect speed = new Rect(x, rect.y, speedWidth, rect.height);
+            bool hover = GUI.enabled && speed.Contains(Event.current.mousePosition);
+            if (hover)
+                DrawPanelFill(new Rect(speed.x + scale, speed.y + scale, speed.width - 2 * scale,
+                    speed.height - 2 * scale), HudRaised);
+            DrawHudText(speed, $"×{Mathf.Max(1, (int)service.ClockSpeed)}", scale, HudIcon.Play);
+            return GUI.Button(speed, GUIContent.none, GUIStyle.none);
         }
+
+        private static void DrawLedgerDivider(float x, Rect ledger, float scale) =>
+            DrawPanelFill(new Rect(x, ledger.y + 8 * scale, Mathf.Max(1, scale), ledger.height - 16 * scale), HudDivider);
     }
 }

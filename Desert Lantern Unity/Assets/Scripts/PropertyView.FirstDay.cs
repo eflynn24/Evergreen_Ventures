@@ -7,7 +7,7 @@ namespace DesertLantern
         private const byte OpeningDayAction = 36;
         private Rect tutorialGuidePanel;
         private bool tutorialDetailsExpanded;
-        private GUIStyle tutorialTitleStyle, tutorialBodyStyle, tutorialMetaStyle, tutorialButtonStyle;
+        private GUIStyle tutorialTitleStyle, tutorialBodyStyle, tutorialMetaStyle, tutorialButtonStyle, tutorialSecondaryStyle;
 
         private void DrawFirstDayGuide(Rect screen, float margin, float scale)
         {
@@ -16,51 +16,60 @@ namespace DesertLantern
             if (!service.GuidedFirstDay || lan != null || isMap || Modal || AtBudgetHotel || AtEvergreen || AtUpscaleHotel)
                 return;
 
-            float width = Mathf.Min(316 * scale, screen.width - margin * 2);
-            float height = (tutorialDetailsExpanded ? 165 : 142) * scale;
-            tutorialGuidePanel = new Rect(screen.xMax - margin - width, margin + 39 * scale, width, height);
-            DrawPanelFill(tutorialGuidePanel, new Color32(22, 31, 28, 242));
-            DrawPanelFill(new Rect(tutorialGuidePanel.x, tutorialGuidePanel.y, tutorialGuidePanel.width, 2.2f * scale),
-                new Color32(204, 171, 108, 255));
-            DrawPanelFill(new Rect(tutorialGuidePanel.x, tutorialGuidePanel.yMax - 1, tutorialGuidePanel.width, 1),
-                new Color32(80, 106, 88, 235));
-            Rect body = new(tutorialGuidePanel.x + 12 * scale, tutorialGuidePanel.y + 8 * scale,
-                tutorialGuidePanel.width - 24 * scale, tutorialGuidePanel.height - 16 * scale);
+            float width = Mathf.Min(276 * scale, screen.width * .31f, screen.width - margin * 2);
+            width = Mathf.Max(Mathf.Min(220 * scale, screen.width - margin * 2), width);
+            Rect body = new(0, 0, Mathf.Max(1, width - 20 * scale), 1);
             PrepareTutorialStyles(scale);
 
             int stage = FirstDayStage(service.FirstDayStep);
-            GUI.Label(new Rect(body.x, body.y, body.width - 46 * scale, 15 * scale),
-                $"FIRST DAY     {stage:00} / 14", tutorialMetaStyle);
-            if (GUI.Button(new Rect(body.xMax - 39 * scale, body.y - 2 * scale, 39 * scale, 18 * scale),
-                tutorialDetailsExpanded ? "Less" : "Details", tutorialButtonStyle))
-                tutorialDetailsExpanded = !tutorialDetailsExpanded;
-            DrawFittedText(new Rect(body.x, body.y + 17 * scale, body.width, 23 * scale),
-                FirstDayObjective(service.FirstDayStep), tutorialTitleStyle);
-            DrawPanelFill(new Rect(body.x, body.y + 43 * scale, body.width, 3 * scale),
-                new Color32(57, 70, 61, 255));
-            DrawPanelFill(new Rect(body.x, body.y + 43 * scale, body.width * (stage / 14f), 3 * scale),
-                new Color32(207, 174, 108, 255));
-
-            if (tutorialDetailsExpanded)
-                DrawFittedText(new Rect(body.x, body.y + 51 * scale, body.width, 31 * scale),
-                    FirstDayInstruction(service), tutorialBodyStyle);
-
             int eventRate = TutorialEventRate(service);
-            string status = tutorialTimeAccelerating ? $"TIME SKIP  ×{eventRate}" : MotelService.DisplayTime(service.ClockMinute);
-            DrawFittedText(new Rect(body.x, body.y + (tutorialDetailsExpanded ? 83 : 53) * scale,
-                body.width * .52f, 18 * scale), status, tutorialMetaStyle);
+            string instructions = FirstDayInstruction(service);
+            float titleHeight = Mathf.Max(17 * scale,
+                Mathf.Min(33 * scale, tutorialTitleStyle.CalcHeight(new GUIContent(FirstDayObjective(service.FirstDayStep)), body.width)));
+            float detailsHeight = tutorialDetailsExpanded
+                ? tutorialBodyStyle.CalcHeight(new GUIContent(instructions), body.width)
+                : 0;
+            float panelHeight = 7 * scale + 12 * scale + 3 * scale + titleHeight + 4 * scale + 3 * scale +
+                (tutorialDetailsExpanded ? 5 * scale + detailsHeight : 0) + 6 * scale + 23 * scale + 7 * scale;
+            tutorialGuidePanel = new Rect(screen.xMax - margin - width, margin + 39 * scale, width, panelHeight);
+            body = new Rect(tutorialGuidePanel.x + 10 * scale, tutorialGuidePanel.y + 7 * scale,
+                tutorialGuidePanel.width - 20 * scale, tutorialGuidePanel.height - 14 * scale);
+            DrawPanelFill(tutorialGuidePanel, HudPanel);
+            DrawPanelFill(new Rect(tutorialGuidePanel.x, tutorialGuidePanel.y, tutorialGuidePanel.width, 2 * scale), HudAccent);
+            DrawPanelFill(new Rect(tutorialGuidePanel.x, tutorialGuidePanel.yMax - 1, tutorialGuidePanel.width, 1), HudEdge);
 
-            float buttonY = body.y + (tutorialDetailsExpanded ? 102 : 72) * scale;
+            float y = body.y;
+            GUI.Label(new Rect(body.x, y, body.width * .46f, 12 * scale), "FIRST DAY", tutorialMetaStyle);
+            bool autoPaused = tutorialAutoAdvancePaused && eventRate > 1;
+            string timeStatus = tutorialTimeAccelerating ? $"AUTO ×{eventRate}" : autoPaused ? "AUTO PAUSED" : "";
+            string progress = timeStatus.Length == 0 ? $"{stage:00} / 14" : $"{stage:00} / 14   ·   {timeStatus}";
+            Rect progressRect = new Rect(body.x + body.width * .50f, y, body.width * .50f, 12 * scale);
+            if (GUI.Button(progressRect, GUIContent.none, GUIStyle.none) && eventRate > 1)
+                tutorialAutoAdvancePaused = !tutorialAutoAdvancePaused;
+            DrawFittedText(progressRect, progress, tutorialMetaStyle);
+            y += 15 * scale;
+            DrawFittedText(new Rect(body.x, y, body.width, titleHeight), FirstDayObjective(service.FirstDayStep), tutorialTitleStyle);
+            y += titleHeight + 4 * scale;
+            DrawPanelFill(new Rect(body.x, y, body.width, 2.5f * scale), HudDivider);
+            DrawPanelFill(new Rect(body.x, y, body.width * (stage / 14f), 2.5f * scale), HudAccent);
+            y += 2.5f * scale;
+            if (tutorialDetailsExpanded)
+            {
+                y += 5 * scale;
+                DrawFittedText(new Rect(body.x, y, body.width, detailsHeight), instructions, tutorialBodyStyle);
+                y += detailsHeight;
+            }
+            y += 6 * scale;
+
+            float buttonY = y;
             float gap = 5 * scale;
-            float firstWidth = body.width * .33f;
-            float secondWidth = body.width * .39f;
-            float thirdWidth = body.width - firstWidth - secondWidth - gap * 2;
+            float firstWidth = Mathf.Min(78 * scale, body.width * .34f);
             RegionalCrimeCase tutorialCrime = Campaign.ActiveCrime;
             string navigationAction = service.FirstDayStep == FirstDay.PrepareRoom && !service.CartInUse &&
                 AtHousekeepingCart(caretaker.Position) ? "Load cart" :
                 service.FirstDayStep == FirstDay.SecurityIncident && tutorialCrime == null ? "Await incident" :
                 service.FirstDayStep == FirstDay.ExploreExpansion ? "Explore county map" : "Navigate";
-            if (TutorialButton(new Rect(body.x, buttonY, firstWidth, 27 * scale), navigationAction, scale))
+            if (TutorialButton(new Rect(body.x, buttonY, firstWidth, 23 * scale), navigationAction, scale))
             {
                 if (service.FirstDayStep == FirstDay.SecurityIncident && tutorialCrime == null)
                     SkipToTutorialEvent();
@@ -68,27 +77,19 @@ namespace DesertLantern
                     FollowFirstDay(service.FirstDayStep, service);
             }
 
-            Rect timeButton = new Rect(body.x + firstWidth + gap, buttonY, secondWidth, 30 * scale);
-            if (TutorialWaitingForEvent(service))
-            {
-                if (TutorialButton(timeButton, "Skip to event", scale, true))
-                    SkipToTutorialEvent();
-            }
-            else if (tutorialAutoAdvancePaused && eventRate > 1)
-            {
-                if (TutorialButton(timeButton, "Resume", scale))
-                    tutorialAutoAdvancePaused = false;
-            }
-            else if (tutorialTimeAccelerating)
-            {
-                if (TutorialButton(timeButton, "Pause", scale))
-                    tutorialAutoAdvancePaused = true;
-            }
-            else
-                DrawFittedText(timeButton, "Time normal", tutorialMetaStyle);
+            float rightActionsWidth = 78 * scale;
+            float middleWidth = Mathf.Min(67 * scale, Mathf.Max(0, body.width - firstWidth - rightActionsWidth - gap * 3));
+            Rect timeButton = new Rect(body.x + firstWidth + gap, buttonY, middleWidth, 23 * scale);
+            if (middleWidth > 0 && TutorialWaitingForEvent(service) && TutorialButton(timeButton, "Skip", scale, true))
+                SkipToTutorialEvent();
 
-            string finalAction = service.FirstDayStep == FirstDay.ExploreExpansion ? "Skip to free play" : "Skip tutorial";
-            if (TutorialButton(new Rect(timeButton.xMax + gap, buttonY, thirdWidth, 27 * scale), finalAction, scale))
+            float actionStart = body.xMax - rightActionsWidth;
+            if (GUI.Button(new Rect(actionStart, buttonY, 43 * scale, 23 * scale),
+                tutorialDetailsExpanded ? "Less" : "More", tutorialSecondaryStyle))
+                tutorialDetailsExpanded = !tutorialDetailsExpanded;
+            string finalAction = service.FirstDayStep == FirstDay.ExploreExpansion ? "Finish" : "Skip";
+            if (GUI.Button(new Rect(body.xMax - 30 * scale, buttonY, 30 * scale, 23 * scale),
+                finalAction, tutorialSecondaryStyle))
             {
                 if (service.FirstDayStep == FirstDay.ExploreExpansion)
                 {
@@ -99,6 +100,7 @@ namespace DesertLantern
                 else
                     SkipFirstDayTutorial();
             }
+
         }
 
         private void PrepareTutorialStyles(float scale)
@@ -107,12 +109,14 @@ namespace DesertLantern
             tutorialBodyStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft, wordWrap = true };
             tutorialMetaStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
             tutorialButtonStyle ??= new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            tutorialSecondaryStyle ??= new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             tutorialTitleStyle.fontSize = Mathf.Max(10, Mathf.RoundToInt(15 * scale));
+            tutorialTitleStyle.wordWrap = true;
             tutorialTitleStyle.normal.textColor = new Color32(245, 244, 237, 255);
             tutorialBodyStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(11 * scale));
             tutorialBodyStyle.normal.textColor = new Color32(194, 204, 194, 255);
             tutorialMetaStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(9 * scale));
-            tutorialMetaStyle.normal.textColor = new Color32(220, 193, 135, 255);
+            tutorialMetaStyle.normal.textColor = HudMuted;
             tutorialButtonStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(9 * scale));
             tutorialButtonStyle.normal.background = null;
             tutorialButtonStyle.hover.background = null;
@@ -120,13 +124,20 @@ namespace DesertLantern
             tutorialButtonStyle.focused.background = null;
             tutorialButtonStyle.normal.textColor = new Color32(239, 237, 225, 255);
             tutorialButtonStyle.hover.textColor = Color.white;
+            tutorialSecondaryStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(9 * scale));
+            tutorialSecondaryStyle.normal.background = null;
+            tutorialSecondaryStyle.hover.background = null;
+            tutorialSecondaryStyle.active.background = null;
+            tutorialSecondaryStyle.focused.background = null;
+            tutorialSecondaryStyle.normal.textColor = HudMuted;
+            tutorialSecondaryStyle.hover.textColor = HudAccent;
+            tutorialSecondaryStyle.active.textColor = HudText;
         }
 
         private bool TutorialButton(Rect rect, string caption, float scale, bool active = false)
         {
-            DrawPanelFill(rect, active ? new Color32(77, 88, 68, 255) : new Color32(43, 58, 49, 255));
-            DrawPanelFill(new Rect(rect.x, rect.y, rect.width, 1.1f * scale),
-                active ? new Color32(221, 190, 126, 255) : new Color32(96, 121, 102, 230));
+            DrawPanelFill(rect, active ? HudRaised : new Color32(31, 46, 38, 255));
+            DrawPanelFill(new Rect(rect.x, rect.y, rect.width, 1.1f * scale), HudEdge);
             return GUI.Button(rect, caption, tutorialButtonStyle);
         }
 
@@ -171,15 +182,15 @@ namespace DesertLantern
             FirstDay.ReceiveDelivery => "Receive your first delivery",
             FirstDay.PrepareRoom => "Prepare the first guest rooms",
             FirstDay.HireBellhop => "Hire the bellhop before guests arrive",
-            FirstDay.OpenBusiness => "Open for morning guests · 9:00 AM",
+            FirstDay.OpenBusiness => "Open for morning guests",
             FirstDay.CheckIn => "Welcome the morning guests",
             FirstDay.ObserveBellhop => "Watch the bellhop deliver guest luggage",
-            FirstDay.ServeGuest => "Respond to a guest request · Noon",
+            FirstDay.ServeGuest => "Respond to a guest request",
             FirstDay.ReviewInventory => "Review inventory and restock supplies",
-            FirstDay.SecurityIncident => "Address a security incident · 3:00 PM",
-            FirstDay.CheckOut => "Process evening checkout · 6:00 PM",
-            FirstDay.HireHousekeeper => "Hire your first employee · 7:00 PM",
-            FirstDay.TurnOver => "Observe automated housekeeping · 8:00 PM",
+            FirstDay.SecurityIncident => "Address a security incident",
+            FirstDay.CheckOut => "Process evening checkout",
+            FirstDay.HireHousekeeper => "Hire your first housekeeper",
+            FirstDay.TurnOver => "Observe automated housekeeping",
             FirstDay.ReviewPerformance => "Review today’s business performance",
             FirstDay.ExploreExpansion => "Explore business expansion",
             FirstDay.Upgrade => "Upgrade your motel",

@@ -168,9 +168,9 @@ namespace DesertLantern
                 nextMapPaint = Time.unscaledTime + .22f;
             }
 
-            float uiScale = Mathf.Clamp(scale * .88f, .65f, 1.12f);
-            float diameter = Mathf.Min(190 * uiScale * minimapSize, screen.width * .34f);
-            diameter = Mathf.Max(112 * uiScale, diameter);
+            float uiScale = Mathf.Clamp(scale * .88f, .65f, 1.76f);
+            float diameter = Mathf.Min(140 * uiScale * minimapSize, screen.width * .32f);
+            diameter = Mathf.Max(104 * uiScale, diameter);
             float gap = 5 * uiScale;
             float buttonHeight = 25 * uiScale;
             PrepareNavigationStyles(uiScale);
@@ -178,8 +178,7 @@ namespace DesertLantern
             RegionalLocation waypoint = default;
             bool hasWaypoint = HasWaypoint && RegionalWorldLocations.TryGet(Campaign.WaypointId, out waypoint);
             Vector3 current = Driving && playerCar != null ? playerCar.Position : caretaker.Position;
-            string district = hasWaypoint ? RegionalWorldLocations.DistrictLabel(waypoint) :
-                CityBusinessLayout.DistrictName(RegionalWorldLocations.DistrictAt(current));
+            string district = CityBusinessLayout.DistrictName(RegionalWorldLocations.DistrictAt(current));
             float mapWidth = diameter;
             float mapHeight = diameter;
             float panelWidth = diameter;
@@ -207,7 +206,7 @@ namespace DesertLantern
 
             Rect compass = new(mapRect.center.x - 18 * uiScale, mapRect.y + 7 * uiScale,
                 36 * uiScale, 18 * uiScale);
-            DrawPanelFill(compass, new Color32(21, 32, 29, 218));
+            DrawPanelFill(compass, HudPanel);
             GUI.Label(compass, minimapHeadingUp ? $"HDG {Mathf.RoundToInt(heading):000}°" : "N  ↑", navigationCompassStyle);
             float zoomButton = 23 * uiScale, zoomGap = 4 * uiScale;
             Rect zoomPlus = new Rect(mapRect.center.x + diameter * .18f,
@@ -221,12 +220,12 @@ namespace DesertLantern
             DrawPanelFill(destination, new Color32(21, 31, 28, 239));
             DrawPanelFill(new Rect(destination.x, destination.y, 2 * uiScale, destination.height),
                 hasWaypoint ? new Color32(222, 185, 112, 255) : new Color32(94, 126, 102, 255));
-            string destinationName = hasWaypoint ? waypoint.Name : district;
+            string destinationName = hasWaypoint ? $"{waypoint.Name} · {WaypointDistance():N0} m" : "No waypoint set";
             DrawFittedText(new Rect(destination.x + 8 * uiScale, destination.y + 2 * uiScale,
-                destination.width - 58 * uiScale, 14 * uiScale), destinationName, navigationTitleStyle);
+                destination.width - 32 * uiScale, 14 * uiScale), destinationName, navigationTitleStyle);
             DrawFittedText(new Rect(destination.x + 8 * uiScale, destination.y + 15 * uiScale,
-                destination.width - 58 * uiScale, 13 * uiScale),
-                hasWaypoint ? $"{district} · {WaypointDistance():N0} m" : (Driving ? "DRIVING" : "ON FOOT"),
+                destination.width - 16 * uiScale, 13 * uiScale),
+                $"{district} · {(Driving ? "DRIVING" : "ON FOOT")}",
                 navigationInstructionStyle);
             if (hasWaypoint && NavigationButton(new Rect(destination.xMax - 24 * uiScale, destination.y + 3 * uiScale,
                 20 * uiScale, destination.height - 6 * uiScale), "×", uiScale))
@@ -259,12 +258,12 @@ namespace DesertLantern
                 if (rim)
                 {
                     byte alpha = distance > radius - 1.7f && distance <= radius + .5f ? (byte)220 : (byte)0;
-                    pixels[y * size + x] = new Color32(199, 170, 111, alpha);
+                    pixels[y * size + x] = new Color32(82, 108, 90, alpha);
                 }
                 else
                 {
                     byte alpha = distance < radius ? (byte)255 : (byte)0;
-                    pixels[y * size + x] = new Color32(28, 42, 35, alpha);
+                    pixels[y * size + x] = new Color32(20, 31, 27, alpha);
                 }
             }
             texture.SetPixels32(pixels);
@@ -317,8 +316,8 @@ namespace DesertLantern
 
         private bool NavigationButton(Rect rect, string text, float scale)
         {
-            DrawPanelFill(rect, new Color32(49, 72, 61, 245));
-            DrawPanelFill(new Rect(rect.x, rect.y, rect.width, 1.25f * scale), new Color32(112, 144, 123, 210));
+            DrawPanelFill(rect, HudRaised);
+            DrawPanelFill(new Rect(rect.x, rect.y, rect.width, 1.25f * scale), HudEdge);
             navigationButtonStyle ??= new GUIStyle(GUI.skin.button)
             {
                 alignment = TextAnchor.MiddleCenter,
@@ -354,13 +353,13 @@ namespace DesertLantern
             navigationObjectiveStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(11 * scale));
             navigationInstructionStyle.fontSize = Mathf.Max(9, Mathf.RoundToInt(10 * scale));
             navigationDistrictStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(9 * scale));
-            navigationTitleStyle.normal.textColor = new Color32(239, 219, 177, 255);
-            navigationCompassStyle.normal.textColor = new Color32(206, 187, 143, 255);
-            navigationSectionStyle.normal.textColor = new Color32(190, 168, 117, 255);
-            navigationObjectiveStyle.normal.textColor = new Color32(246, 239, 217, 255);
-            navigationInstructionStyle.normal.textColor = new Color32(209, 216, 201, 255);
+            navigationTitleStyle.normal.textColor = HudText;
+            navigationCompassStyle.normal.textColor = HudAccent;
+            navigationSectionStyle.normal.textColor = HudMuted;
+            navigationObjectiveStyle.normal.textColor = HudText;
+            navigationInstructionStyle.normal.textColor = HudMuted;
             navigationInstructionStyle.hover.textColor = Color.white;
-            navigationDistrictStyle.normal.textColor = new Color32(158, 181, 163, 255);
+            navigationDistrictStyle.normal.textColor = HudMuted;
         }
 
         private void RepaintMinimap()
